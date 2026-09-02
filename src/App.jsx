@@ -7,7 +7,7 @@ import NotificationModal from './components/NotificationModal'
 import Dashboard from './pages/Dashboard'
 import Analytics from './pages/Analytics'
 import RecordList from './components/RecordList'
-import { supabase } from './supabaseClient'
+import { supabase, fetchAllRecords } from './supabaseClient'
 import { mapDBToState } from './utils/formatters'
 import { useNotifications } from './hooks/useNotifications'
 import { Toaster, toast } from 'react-hot-toast'
@@ -35,6 +35,11 @@ function App() {
     localStorage.setItem('fin_note_muted', isMuted);
   }, [isMuted]);
 
+  const fetchUserRole = async (userId) => {
+    const { data, error } = await supabase.from('profiles').select('role').eq('id', userId).single()
+    if (!error && data) setUserRole(data.role)
+  }
+
   // Auth & Session Management
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -51,12 +56,7 @@ function App() {
     return () => subscription.unsubscribe()
   }, [])
 
-  const fetchUserRole = async (userId) => {
-    const { data, error } = await supabase.from('profiles').select('role').eq('id', userId).single()
-    if (!error && data) setUserRole(data.role)
-  }
-
-  // Fetch initial records
+  // Fetch initial records (using fetchAllRecords for >1000 items support)
   useEffect(() => {
     if (!session) {
       setRecords([])
@@ -64,9 +64,11 @@ function App() {
     }
 
     const fetchRecords = async () => {
-      const { data, error } = await supabase.from('ipd_records').select('*').order('check_date', { ascending: false })
-      if (!error) {
+      try {
+        const data = await fetchAllRecords()
         setRecords((data || []).map(r => mapDBToState(r)))
+      } catch (err) {
+        toast.error('ดึงข้อมูลไม่สำเร็จ: ' + err.message)
       }
     }
 
@@ -100,6 +102,29 @@ function App() {
     } else {
       setRecords(records.filter(r => r.id !== id));
       toast.success('ลบข้อมูลเรียบร้อย');
+    }
+  };
+
+  const handleReopenHN = async (hn) => {
+    if (userRole !== 'head_finance' && userRole !== 'admin') {
+      toast.error('เฉพาะหัวหน้าแผนกเท่านั้นที่สามารถเปิดเคสกลับมาใหม่ได้');
+      return;
+    }
+
+    if (!window.confirm(`คุณต้องการเปิดเคส HN: ${hn} กลับมาใหม่ใช่หรือไม่?`)) return;
+
+    try {
+      const { error } = await supabase
+        .from('ipd_records')
+        .update({ is_closed: false })
+        .eq('hn', hn);
+
+      if (error) throw error;
+
+      setRecords(prev => prev.map(r => r.hn === hn ? { ...r, isClosed: false } : r));
+      toast.success(`เปิดเคส HN: ${hn} กลับมาเรียบร้อยแล้ว`);
+    } catch (err) {
+      toast.error('เปิดเคสไม่สำเร็จ: ' + err.message);
     }
   };
 
@@ -147,6 +172,7 @@ function App() {
                 setShowDueDetailModal(true);
               }}
               handleDelete={handleDelete}
+              handleReopenHN={handleReopenHN}
             />
           </div>
         ) : activeTab === 'users' && userRole === 'admin' ? (

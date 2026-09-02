@@ -4,11 +4,12 @@ import RecordList from '../components/RecordList';
 import { supabase } from '../supabaseClient';
 import { mapDBToState, mapStateToDB } from '../utils/formatters';
 import toast from 'react-hot-toast';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, RotateCcw } from 'lucide-react';
 
 const Dashboard = ({ records, setRecords, dueRecords, setSelectedDueRecord, setShowDueDetailModal, session, userRole }) => {
   const [activeTab, setActiveTab] = useState('form');
   const [targetCloseHN, setTargetCloseHN] = useState(null);
+  const [targetReopenHN, setTargetReopenHN] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -130,7 +131,7 @@ const Dashboard = ({ records, setRecords, dueRecords, setSelectedDueRecord, setS
     const hn = targetCloseHN;
     
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('ipd_records')
         .update({ is_closed: true })
         .eq('hn', hn);
@@ -143,6 +144,35 @@ const Dashboard = ({ records, setRecords, dueRecords, setSelectedDueRecord, setS
     } catch (err) {
       toast.error('ปิดเคสไม่สำเร็จ: ' + err.message);
       setTargetCloseHN(null);
+    }
+  };
+
+  const handleReopenHN = (hn) => {
+    if (userRole !== 'head_finance' && userRole !== 'admin') {
+      toast.error('เฉพาะหัวหน้าแผนกเท่านั้นที่สามารถเปิดเคสกลับมาใหม่ได้');
+      return;
+    }
+    setTargetReopenHN(hn);
+  };
+
+  const executeReopenHN = async () => {
+    if (!targetReopenHN) return;
+    const hn = targetReopenHN;
+
+    try {
+      const { error } = await supabase
+        .from('ipd_records')
+        .update({ is_closed: false })
+        .eq('hn', hn);
+
+      if (error) throw error;
+
+      setRecords(records.map(r => r.hn === hn ? { ...r, isClosed: false } : r));
+      toast.success('เปิดเคสกลับมาใหม่เรียบร้อย');
+      setTargetReopenHN(null);
+    } catch (err) {
+      toast.error('เปิดเคสไม่สำเร็จ: ' + err.message);
+      setTargetReopenHN(null);
     }
   };
 
@@ -220,6 +250,7 @@ const Dashboard = ({ records, setRecords, dueRecords, setSelectedDueRecord, setS
           handleDelete={handleDelete}
           handleAdd={handleAddRecordForHN}
           handleCloseHN={handleCloseHN}
+          handleReopenHN={handleReopenHN}
         />
       )}
 
@@ -233,11 +264,30 @@ const Dashboard = ({ records, setRecords, dueRecords, setSelectedDueRecord, setS
             <h3 className="text-2xl font-black text-slate-800 mb-2">ยืนยันการปิดเคส?</h3>
             <p className="text-sm font-bold text-slate-500">
               คุณต้องการปิดเคสของ HN: <span className="text-indigo-600">{targetCloseHN}</span> ใช่หรือไม่?<br/>
-              <span className="text-xs text-slate-400 font-normal mt-2 block">หากปิดเคสแล้ว ผู้ใช้อื่นจะมองไม่เห็นรายการนี้อีก</span>
+              <span className="text-xs text-slate-400 font-normal mt-2 block">หากปิดเคสแล้ว รายการนี้จะถูกย้ายไปที่ประวัติ</span>
             </p>
             <div className="flex flex-col gap-3 mt-8">
               <button onClick={executeCloseHN} className="w-full py-4 bg-red-500 text-white font-black rounded-2xl shadow-xl hover:bg-red-600 transition-all uppercase text-sm">ยืนยันการปิดเคส</button>
               <button onClick={() => setTargetCloseHN(null)} className="w-full py-4 text-slate-400 font-black rounded-2xl hover:bg-slate-50 transition-all uppercase text-xs">ยกเลิก</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {targetReopenHN && (
+        <div className="fixed inset-0 z-[3000] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm animate-fade-in" onClick={() => setTargetReopenHN(null)}></div>
+          <div className="relative bg-white w-full max-w-sm rounded-[40px] shadow-2xl p-10 animate-slide-up border border-slate-100 text-center">
+            <div className="w-16 h-16 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-6">
+               <RotateCcw className="text-amber-600" size={32} />
+            </div>
+            <h3 className="text-2xl font-black text-slate-800 mb-2">เปิดเคสกลับมาใหม่?</h3>
+            <p className="text-sm font-bold text-slate-500">
+              คุณต้องการเปิดเคสของ HN: <span className="text-indigo-600">{targetReopenHN}</span> กลับมาใช้งานอีกครั้งใช่หรือไม่?
+            </p>
+            <div className="flex flex-col gap-3 mt-8">
+              <button onClick={executeReopenHN} className="w-full py-4 bg-amber-500 text-white font-black rounded-2xl shadow-xl hover:bg-amber-600 transition-all uppercase text-sm">ยืนยันเปิดเคสอีกครั้ง</button>
+              <button onClick={() => setTargetReopenHN(null)} className="w-full py-4 text-slate-400 font-black rounded-2xl hover:bg-slate-50 transition-all uppercase text-xs">ยกเลิก</button>
             </div>
           </div>
         </div>

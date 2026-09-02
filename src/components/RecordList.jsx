@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { Search, Edit2, Calendar, User, CreditCard, ChevronRight, MessageSquare, Clock, Hash, Filter, RotateCcw, Bell, ChevronDown, ChevronUp, BedDouble, Plus, CheckCircle, Trash2, X } from 'lucide-react';
+import { Search, Edit2, Calendar, User, CreditCard, ChevronRight, ChevronLeft, MessageSquare, Clock, Hash, Filter, RotateCcw, Bell, ChevronDown, ChevronUp, BedDouble, Plus, CheckCircle, Trash2, X } from 'lucide-react';
+import { calculateStayDays } from '../utils/formatters';
 
-const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetail, userRole, handleAdd, handleCloseHN, showClosedCases = false }) => {
+const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetail, userRole, handleAdd, handleCloseHN, handleReopenHN, showClosedCases = false }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPayment, setFilterPayment] = useState('all');
   const [filterType, setFilterType] = useState('all');
   const [filterDate, setFilterDate] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [expandedHN, setExpandedHN] = useState(null);
   const [viewNoteModal, setViewNoteModal] = useState({ isOpen: false, note: '', recordInfo: null });
 
@@ -46,6 +49,13 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
     return latestB - latestA;
   });
 
+  const totalGroups = sortedHNs.length;
+  const totalPages = itemsPerPage === 'all' ? 1 : Math.ceil(totalGroups / itemsPerPage);
+  
+  const pagedHNs = itemsPerPage === 'all' 
+    ? sortedHNs 
+    : sortedHNs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
   const formatDateThai = (dateString) => {
     const options = { day: 'numeric', month: 'short', year: 'numeric' };
     return new Date(dateString).toLocaleDateString('th-TH', options);
@@ -56,6 +66,7 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
     setFilterPayment('all');
     setFilterType('all');
     setFilterDate('');
+    setCurrentPage(1);
   };
 
   const toggleHN = (hn) => {
@@ -90,7 +101,7 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
               placeholder="ค้นหาชื่อ, HN..."
               className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-indigo-600/10 focus:border-indigo-600 outline-none transition-all font-bold text-slate-600 shadow-inner"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
             />
           </div>
 
@@ -101,7 +112,7 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
               type="date"
               className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:border-indigo-600 outline-none transition-all font-bold text-slate-600 tabular-nums cursor-pointer"
               value={filterDate}
-              onChange={(e) => setFilterDate(e.target.value)}
+              onChange={(e) => { setFilterDate(e.target.value); setCurrentPage(1); }}
             />
           </div>
 
@@ -111,7 +122,7 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
             <select
               className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:border-indigo-600 outline-none transition-all font-bold text-slate-600 appearance-none cursor-pointer"
               value={filterPayment}
-              onChange={(e) => setFilterPayment(e.target.value)}
+              onChange={(e) => { setFilterPayment(e.target.value); setCurrentPage(1); }}
             >
               <option value="all">รูปแบบชำระ: ทั้งหมด</option>
               <option value="ชำระเอง">ชำระเอง</option>
@@ -126,7 +137,7 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
             <select
               className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:border-indigo-600 outline-none transition-all font-bold text-slate-600 appearance-none cursor-pointer"
               value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
+              onChange={(e) => { setFilterType(e.target.value); setCurrentPage(1); }}
             >
               <option value="all">ประเภท: ทั้งหมด</option>
               <option value="หลังทำหัตถการ">หลังทำหัตถการ</option>
@@ -138,7 +149,7 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
 
       <div className="space-y-4">
         {sortedHNs.length > 0 ? (
-          sortedHNs.map((hn) => {
+          pagedHNs.map((hn) => {
             const patientData = groupedByHN[hn];
             const isExpanded = expandedHN === hn;
             const latestRecord = patientData.records[0];
@@ -174,6 +185,9 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
                         {latestRecord?.admitDate && (
                           <>
                             <span>Admit: {formatDateThai(latestRecord.admitDate)}</span>
+                            <span className="text-indigo-600 font-extrabold bg-indigo-50 px-1.5 py-0.5 rounded">
+                              ({calculateStayDays(latestRecord.admitDate, latestRecord.checkDate)} วัน)
+                            </span>
                             <span>•</span>
                           </>
                         )}
@@ -240,7 +254,7 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
                   )}
 
                   <div className="flex items-center gap-6 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 pt-4 md:pt-0 mt-2 md:mt-0">
-                    {!patientData.records[0].isClosed && (
+                    {!patientData.records[0].isClosed ? (
                       <div className="flex items-center gap-2">
                         <button
                           onClick={(e) => { e.stopPropagation(); handleAdd && handleAdd(hn); }}
@@ -258,6 +272,16 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
                           <CheckCircle size={16} />
                         </button>
                       </div>
+                    ) : (
+                      (userRole === 'head_finance' || userRole === 'admin') && handleReopenHN && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleReopenHN(hn); }}
+                          className="px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-500 hover:text-white border border-amber-200 rounded-lg shadow-sm transition-all active:scale-90"
+                          title="เปิดเคสกลับมาใหม่ (เฉพาะหัวหน้าแผนก)"
+                        >
+                          <RotateCcw size={14} /> เปิดเคสอีกครั้ง
+                        </button>
+                      )
                     )}
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${isExpanded ? 'bg-indigo-50 text-indigo-600 rotate-180' : 'bg-slate-50 text-slate-300'}`}>
                       <ChevronDown size={20} />
@@ -442,6 +466,57 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
           </div>
         )}
       </div>
+
+      {/* Pagination Controls */}
+      {sortedHNs.length > 0 && (
+        <div className="mt-8 bg-white border border-slate-200 rounded-[24px] p-5 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-xl shadow-slate-200/40">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+            <span>แสดงหน้า</span>
+            <span className="text-indigo-600 font-black text-sm">{currentPage}</span>
+            <span>จากทั้งหมด</span>
+            <span className="font-black text-slate-700">{totalPages}</span>
+            <span>หน้า ({totalGroups} กลุ่มคนไข้)</span>
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap justify-center">
+            <div className="flex items-center gap-2 mr-2">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">แสดงต่อหน้า:</span>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => {
+                  const val = e.target.value === 'all' ? 'all' : Number(e.target.value);
+                  setItemsPerPage(val);
+                  setCurrentPage(1);
+                }}
+                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-700 outline-none focus:border-indigo-600 cursor-pointer"
+              >
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+                <option value="all">ทั้งหมด</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                disabled={currentPage <= 1 || itemsPerPage === 'all'}
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-600 hover:bg-indigo-600 hover:text-white disabled:opacity-40 disabled:hover:bg-slate-50 disabled:hover:text-slate-600 transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
+              >
+                <ChevronLeft size={16} /> หน้าก่อนหน้า
+              </button>
+
+              <button
+                disabled={currentPage >= totalPages || itemsPerPage === 'all'}
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-600 hover:bg-indigo-600 hover:text-white disabled:opacity-40 disabled:hover:bg-slate-50 disabled:hover:text-slate-600 transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
+              >
+                หน้าถัดไป <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Note Modal */}
       {viewNoteModal.isOpen && (

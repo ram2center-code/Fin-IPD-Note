@@ -44,7 +44,7 @@ const Login = ({ onSession }) => {
         alert('เปลี่ยนรหัสผ่านสำเร็จ!');
       } else if (isRegister) {
         // Register Logic
-        const { data, error: signUpError } = await supabase.auth.signUp({
+        const { error: signUpError } = await supabase.auth.signUp({
           email: finalEmail,
           password,
           options: {

@@ -42,3 +42,21 @@ export const mapStateToDB = (formData, session) => ({
   is_acknowledged: formData.isAcknowledged || false,
   is_closed: formData.isClosed || false
 });
+
+/**
+ * Calculate stay days (จำนวนวันนอน)
+ * - Calculates from admitDate up to checkDate (วันที่ Admit ถึง วันที่เช็คยอด/ลงบันทึก)
+ * - If checkDate is available, calculates checkDate - admitDate.
+ */
+export const calculateStayDays = (admitDate, checkDate) => {
+  if (!admitDate) return 0;
+  const admit = new Date(admitDate);
+  admit.setHours(0, 0, 0, 0);
+
+  const endDate = checkDate ? new Date(checkDate) : new Date();
+  endDate.setHours(0, 0, 0, 0);
+
+  const diffTime = endDate - admit;
+  const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+  return diffDays >= 0 ? diffDays : 0;
+};

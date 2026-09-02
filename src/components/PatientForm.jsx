@@ -13,7 +13,6 @@ const PatientForm = ({
   editingId, 
   handleCancelEdit,
   handleResetForm,
-  user,
   isSubmitting
 }) => {
   const [showPaymentOptions, setShowPaymentOptions] = useState(false);

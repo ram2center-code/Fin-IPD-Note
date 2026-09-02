@@ -7,6 +7,7 @@ import {
   TrendingUp, Users, Banknote, Clock, 
   PieChart as PieIcon, BarChart3, Activity, Download, X
 } from 'lucide-react';
+import { calculateStayDays } from '../utils/formatters';
 
 const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
@@ -268,7 +269,7 @@ const Analytics = ({ records: allRecords }) => {
 
     // Define headers matching the print template exactly
     const headers = [
-      'ลำดับ', 'ROOM', 'HN', 'ชื่อ-นามสกุล', 'ชำระเอง', 'ประกัน', 
+      'ลำดับ', 'ROOM', 'HN', 'ชื่อ-นามสกุล', 'สถานะเคส', 'ชำระเอง', 'ประกัน', 
       'วันที่ Admit', 'จำนวนวันนอน', 'ยอดปัจจุบัน', 'วันที่จ่าย Deposit ล่าสุด', 'ยอดDeposit', 'คงเหลือ', 'หมายเหตุ'
     ];
 
@@ -293,10 +294,11 @@ const Analytics = ({ records: allRecords }) => {
           r.room || '',
           r.hn || '',
           `"${(r.fullName || '').replace(/"/g, '""')}"`,
+          r.isClosed ? 'ปิดเคสแล้ว' : 'ยังไม่ปิดเคส',
           isSelfPay ? '✓' : '',
           isInsurance ? '✓' : '',
           formatDate(r.admitDate),
-          r.stayDays || '',
+          r.admitDate ? calculateStayDays(r.admitDate, r.latestDepositDate || r.checkDate) : (r.stayDays || ''),
           r.totalAmount || 0,
           formatDate(r.latestDepositDate),
           r.deposit || '',
