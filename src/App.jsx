@@ -105,24 +105,27 @@ function App() {
     }
   };
 
-  const handleReopenHN = async (hn) => {
+  const handleReopenHN = async (key) => {
     if (userRole !== 'head_finance' && userRole !== 'admin') {
       toast.error('เฉพาะหัวหน้าแผนกเท่านั้นที่สามารถเปิดเคสกลับมาใหม่ได้');
       return;
     }
 
-    if (!window.confirm(`คุณต้องการเปิดเคส HN: ${hn} กลับมาใหม่ใช่หรือไม่?`)) return;
+    if (!window.confirm(`คุณต้องการเปิดเคส: ${key} กลับมาใหม่ใช่หรือไม่?`)) return;
+
+    const isAN = records.some(r => r.an === key);
+    const matchField = isAN ? 'an' : 'hn';
 
     try {
       const { error } = await supabase
         .from('ipd_records')
         .update({ is_closed: false })
-        .eq('hn', hn);
+        .eq(matchField, key);
 
       if (error) throw error;
 
-      setRecords(prev => prev.map(r => r.hn === hn ? { ...r, isClosed: false } : r));
-      toast.success(`เปิดเคส HN: ${hn} กลับมาเรียบร้อยแล้ว`);
+      setRecords(prev => prev.map(r => (isAN ? r.an === key : r.hn === key) ? { ...r, isClosed: false } : r));
+      toast.success(`เปิดเคส: ${key} กลับมาเรียบร้อยแล้ว`);
     } catch (err) {
       toast.error('เปิดเคสไม่สำเร็จ: ' + err.message);
     }
@@ -140,7 +143,7 @@ function App() {
         user={session?.user} 
         userRole={userRole}
         dueCount={dueRecords.length}
-        pendingCasesCount={new Set(records.filter(r => !r.isClosed).map(r => r.hn)).size}
+        pendingCasesCount={new Set(records.filter(r => !r.isClosed).map(r => r.an || r.hn)).size}
         isMuted={isMuted}
         setIsMuted={setIsMuted}
         onOpenNotifications={() => setShowNotificationModal(true)}

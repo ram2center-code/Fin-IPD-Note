@@ -18,6 +18,7 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
     const matchesSearch =
       record.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       record.hn.includes(searchTerm) ||
+      (record.an && record.an.toLowerCase().includes(searchTerm.toLowerCase())) ||
       record.paymentType.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesPayment = filterPayment === 'all' || record.paymentType === filterPayment;
@@ -27,22 +28,24 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
     return matchesSearch && matchesPayment && matchesType && matchesDate;
   });
 
-  // Group by HN
+  // Group by Episode (AN or fallback to HN)
   const groupedByHN = filteredRecords.reduce((groups, record) => {
-    const hn = record.hn;
-    if (!groups[hn]) {
-      groups[hn] = {
-        hn: hn,
+    const key = record.an ? record.an : record.hn;
+    if (!groups[key]) {
+      groups[key] = {
+        key: key,
+        hn: record.hn,
+        an: record.an || '',
         fullName: record.fullName,
         age: record.age,
         records: []
       };
     }
-    groups[hn].records.push(record);
+    groups[key].records.push(record);
     return groups;
   }, {});
 
-  // Sort HNs by the most recent record date
+  // Sort episodes by the most recent record date
   const sortedHNs = Object.keys(groupedByHN).sort((a, b) => {
     const latestA = Math.max(...groupedByHN[a].records.map(r => new Date(r.checkDate)));
     const latestB = Math.max(...groupedByHN[b].records.map(r => new Date(r.checkDate)));
@@ -169,7 +172,10 @@ const RecordList = ({ records, handleEdit, handleDelete, dueRecords, onOpenDetai
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-black text-slate-800 text-lg leading-tight">{patientData.fullName}</h3>
-                        <span className="text-[10px] font-black text-slate-500 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-lg tabular-nums">HN: {hn}</span>
+                        <span className="text-[10px] font-black text-slate-500 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-lg tabular-nums">HN: {patientData.hn}</span>
+                        {patientData.an && (
+                          <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-lg tabular-nums">AN: {patientData.an}</span>
+                        )}
                         {patientData.records[0].isClosed ? (
                           <span className="text-[10px] font-black text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-lg">ปิดเคสแล้ว</span>
                         ) : (

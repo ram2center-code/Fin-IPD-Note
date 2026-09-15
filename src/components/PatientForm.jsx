@@ -44,7 +44,7 @@ const PatientForm = ({
   );
 
   const isHNReadOnly = !!editingId || (formData.fullName !== '' && formData.age !== '');
-  const isDuplicateOpenHN = !isHNReadOnly && formData.hn && records?.some(r => r.hn === formData.hn && !r.isClosed);
+  const isDuplicateOpenAN = !editingId && formData.an && records?.some(r => r.an === formData.an && !r.isClosed);
 
   return (
     <div className="max-w-[1000px] mx-auto animate-fade-in pb-12">
@@ -69,23 +69,37 @@ const PatientForm = ({
             <div className="space-y-2 md:col-span-1">
               <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Hospital Number (HN)</label>
               <div className="relative group">
-                <Hash className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isDuplicateOpenHN ? 'text-red-500' : 'text-slate-500 group-focus-within:text-indigo-600'}`} size={18} />
+                <Hash className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-600 transition-colors" size={18} />
                 <input
                   type="text" name="hn" placeholder="เช่น 12345"
-                  className={`w-full pl-12 pr-4 py-4 bg-slate-50 border-2 rounded-2xl focus:bg-white outline-none transition-all font-bold text-slate-700 ${isDuplicateOpenHN ? 'border-red-500 focus:border-red-600 bg-red-50/30' : 'border-slate-100 focus:border-indigo-600'}`}
+                  className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-indigo-600 focus:bg-white outline-none transition-all font-bold text-slate-700"
                   value={formData.hn} onChange={handleInputChange} required
                   readOnly={isHNReadOnly} 
                 />
               </div>
-              {isDuplicateOpenHN && (
+            </div>
+
+            {/* AN Input */}
+            <div className="space-y-2 md:col-span-1">
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Admission No (AN)</label>
+              <div className="relative group">
+                <FileText className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isDuplicateOpenAN ? 'text-red-500' : 'text-slate-500 group-focus-within:text-indigo-600'}`} size={18} />
+                <input
+                  type="text" name="an" placeholder="เช่น 2000/69"
+                  className={`w-full pl-12 pr-4 py-4 bg-slate-50 border-2 rounded-2xl focus:bg-white outline-none transition-all font-bold text-slate-700 ${isDuplicateOpenAN ? 'border-red-500 focus:border-red-600 bg-red-50/30' : 'border-slate-100 focus:border-indigo-600'}`}
+                  value={formData.an} onChange={handleInputChange} required
+                  readOnly={!!editingId}
+                />
+              </div>
+              {isDuplicateOpenAN && (
                 <p className="text-[11px] font-bold text-red-500 mt-1 ml-1 animate-fade-in">
-                  ⚠ ซ้ำกับเคสที่ยังไม่ปิด กรุณาเพิ่มรายการจากหน้ารายการ
+                  ⚠ AN ซ้ำกับเคสที่ยังไม่ปิด กรุณาเพิ่มรายการจากหน้ารายการ
                 </p>
               )}
             </div>
 
             {/* Name Input */}
-            <div className="md:col-span-3 space-y-2">
+            <div className="md:col-span-2 space-y-2">
               <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Full Name (ชื่อ-นามสกุล)</label>
               <div className="relative group">
                 <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-600 transition-colors" size={18} />
@@ -261,14 +275,14 @@ const PatientForm = ({
         <div className="flex flex-col sm:flex-row gap-4 items-center justify-center pt-8">
           <button 
             type="submit" 
-            disabled={isDuplicateOpenHN || isSubmitting}
+            disabled={isDuplicateOpenAN || isSubmitting}
             className={`w-full sm:w-auto px-12 py-5 rounded-3xl font-black text-sm uppercase tracking-widest transition-all flex items-center justify-center gap-3 group ${
-              (isDuplicateOpenHN || isSubmitting)
+              (isDuplicateOpenAN || isSubmitting)
                 ? 'bg-slate-300 text-slate-500 cursor-not-allowed' 
                 : 'bg-slate-900 text-white hover:bg-black hover:shadow-2xl hover:-translate-y-1 active:scale-95'
             }`}
           >
-            <Save size={20} /> {isSubmitting ? 'กำลังบันทึก...' : (editingId ? 'บันทึกการแก้ไข' : 'บันทึกรายการใหม่')} <ChevronRight size={18} className={`transition-transform ${!(isDuplicateOpenHN || isSubmitting) && 'group-hover:translate-x-1'}`} />
+            <Save size={20} /> {isSubmitting ? 'กำลังบันทึก...' : (editingId ? 'บันทึกการแก้ไข' : 'บันทึกรายการใหม่')} <ChevronRight size={18} className={`transition-transform ${!(isDuplicateOpenAN || isSubmitting) && 'group-hover:translate-x-1'}`} />
           </button>
           <button type="button" onClick={editingId ? handleCancelEdit : handleResetForm} className="w-full sm:w-auto px-12 py-5 bg-white border-2 border-slate-200 text-slate-500 rounded-3xl font-black text-sm uppercase tracking-widest hover:border-red-500 hover:text-red-500 transition-all flex items-center justify-center gap-3">
             {editingId ? <X size={20} /> : <RotateCcw size={20} />} {editingId ? 'ยกเลิกการแก้ไข' : 'ล้างข้อมูลฟอร์ม'}

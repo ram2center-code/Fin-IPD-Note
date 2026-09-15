@@ -117,23 +117,26 @@ const Analytics = ({ records: allRecords }) => {
     });
   }, [activeRecords]);
 
-  // Group records by HN and combine their notes chronologically
+  // Group records by Episode (AN or fallback to HN) and combine their notes chronologically
   const getGroupedRecordsForExport = React.useCallback((recordList) => {
     const groups = {};
     recordList.forEach(r => {
-      if (!groups[r.hn]) {
-        groups[r.hn] = [];
+      const key = r.an || r.hn;
+      if (!groups[key]) {
+        groups[key] = [];
       }
-      groups[r.hn].push(r);
+      groups[key].push(r);
     });
 
     const groupedList = [];
-    Object.keys(groups).forEach(hn => {
-      const patientRecords = groups[hn];
+    Object.keys(groups).forEach(key => {
+      const patientRecords = groups[key];
+      const targetAN = patientRecords[0].an;
+      const targetHN = patientRecords[0].hn;
       
-      // Concatenate all unique non-empty notes from all records of this patient
+      // Concatenate all unique non-empty notes from all records of this episode
       const noteParts = [];
-      const allPatientRecords = (allRecords || []).filter(p => p.hn === hn);
+      const allPatientRecords = (allRecords || []).filter(p => (targetAN ? p.an === targetAN : p.hn === targetHN));
       // Sort chronologically ascending to merge notes in order of time
       allPatientRecords.sort((a, b) => new Date(a.checkDate) - new Date(b.checkDate));
       
@@ -269,7 +272,7 @@ const Analytics = ({ records: allRecords }) => {
 
     // Define headers matching the print template exactly
     const headers = [
-      'ลำดับ', 'ROOM', 'HN', 'ชื่อ-นามสกุล', 'สถานะเคส', 'ชำระเอง', 'ประกัน', 
+      'ลำดับ', 'ROOM', 'HN', 'AN', 'ชื่อ-นามสกุล', 'สถานะเคส', 'ชำระเอง', 'ประกัน', 
       'วันที่ Admit', 'จำนวนวันนอน', 'ยอดปัจจุบัน', 'วันที่จ่าย Deposit ล่าสุด', 'ยอดDeposit', 'คงเหลือ', 'หมายเหตุ'
     ];
 
@@ -293,6 +296,7 @@ const Analytics = ({ records: allRecords }) => {
           index + 1,
           r.room || '',
           r.hn || '',
+          r.an || '',
           `"${(r.fullName || '').replace(/"/g, '""')}"`,
           r.isClosed ? 'ปิดเคสแล้ว' : 'ยังไม่ปิดเคส',
           isSelfPay ? '✓' : '',

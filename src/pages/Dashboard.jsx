@@ -16,6 +16,7 @@ const Dashboard = ({ records, setRecords, dueRecords, setSelectedDueRecord, setS
     fullName: '',
     age: '',
     hn: '',
+    an: '',
     room: '',
     stayDays: '',
     checkDate: new Date().toISOString().split('T')[0],
@@ -56,7 +57,7 @@ const Dashboard = ({ records, setRecords, dueRecords, setSelectedDueRecord, setS
 
   const handleResetForm = () => {
     setFormData({
-      fullName: '', age: '', hn: '', room: '', stayDays: '',
+      fullName: '', age: '', hn: '', an: '', room: '', stayDays: '',
       totalAmount: '', deposit: '', balance: 0, notifyCount: '1',
       paymentType: '', checkDate: new Date().toISOString().split('T')[0],
       admitDate: '',
@@ -122,23 +123,25 @@ const Dashboard = ({ records, setRecords, dueRecords, setSelectedDueRecord, setS
     }
   };
 
-  const handleCloseHN = (hn) => {
-    setTargetCloseHN(hn);
+  const handleCloseHN = (key) => {
+    setTargetCloseHN(key);
   };
 
   const executeCloseHN = async () => {
     if (!targetCloseHN) return;
-    const hn = targetCloseHN;
-    
+    const key = targetCloseHN;
+    const isAN = records.some(r => r.an === key);
+    const matchField = isAN ? 'an' : 'hn';
+
     try {
       const { error } = await supabase
         .from('ipd_records')
         .update({ is_closed: true })
-        .eq('hn', hn);
-        
+        .eq(matchField, key);
+
       if (error) throw error;
-      
-      setRecords(records.map(r => r.hn === hn ? { ...r, isClosed: true } : r));
+
+      setRecords(records.map(r => (isAN ? r.an === key : r.hn === key) ? { ...r, isClosed: true } : r));
       toast.success('ปิดเคสเรียบร้อย');
       setTargetCloseHN(null);
     } catch (err) {
@@ -147,27 +150,29 @@ const Dashboard = ({ records, setRecords, dueRecords, setSelectedDueRecord, setS
     }
   };
 
-  const handleReopenHN = (hn) => {
+  const handleReopenHN = (key) => {
     if (userRole !== 'head_finance' && userRole !== 'admin') {
       toast.error('เฉพาะหัวหน้าแผนกเท่านั้นที่สามารถเปิดเคสกลับมาใหม่ได้');
       return;
     }
-    setTargetReopenHN(hn);
+    setTargetReopenHN(key);
   };
 
   const executeReopenHN = async () => {
     if (!targetReopenHN) return;
-    const hn = targetReopenHN;
+    const key = targetReopenHN;
+    const isAN = records.some(r => r.an === key);
+    const matchField = isAN ? 'an' : 'hn';
 
     try {
       const { error } = await supabase
         .from('ipd_records')
         .update({ is_closed: false })
-        .eq('hn', hn);
+        .eq(matchField, key);
 
       if (error) throw error;
 
-      setRecords(records.map(r => r.hn === hn ? { ...r, isClosed: false } : r));
+      setRecords(records.map(r => (isAN ? r.an === key : r.hn === key) ? { ...r, isClosed: false } : r));
       toast.success('เปิดเคสกลับมาใหม่เรียบร้อย');
       setTargetReopenHN(null);
     } catch (err) {
@@ -176,19 +181,20 @@ const Dashboard = ({ records, setRecords, dueRecords, setSelectedDueRecord, setS
     }
   };
 
-  const handleAddRecordForHN = (hn) => {
-    const existingRecord = records.find(r => r.hn === hn);
+  const handleAddRecordForHN = (key) => {
+    const existingRecord = records.find(r => r.an === key || r.hn === key);
     if (existingRecord) {
       handleResetForm();
-      const hnRecordsCount = records.filter(r => r.hn === hn && !r.isClosed).length;
+      const openCount = records.filter(r => (existingRecord.an ? r.an === existingRecord.an : r.hn === existingRecord.hn) && !r.isClosed).length;
       setFormData(prev => ({ 
         ...prev, 
         hn: existingRecord.hn, 
+        an: existingRecord.an || '',
         fullName: existingRecord.fullName, 
         age: existingRecord.age,
         room: existingRecord.room || '',
         admitDate: existingRecord.admitDate || '',
-        notifyCount: (hnRecordsCount + 1).toString(),
+        notifyCount: (openCount + 1).toString(),
         recordType: 'แจ้งยอดทุก 3 วัน'
       }));
       setActiveTab('form');

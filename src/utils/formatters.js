@@ -5,6 +5,7 @@
 export const mapDBToState = (r) => ({
   id: r.id,
   hn: r.hn,
+  an: r.an || '',
   fullName: r.full_name,
   age: r.age,
   room: r.room,
@@ -25,6 +26,7 @@ export const mapDBToState = (r) => ({
 
 export const mapStateToDB = (formData, session) => ({
   hn: formData.hn,
+  an: formData.an || '',
   full_name: formData.fullName,
   age: formData.age,
   room: formData.room,

@@ -44,17 +44,18 @@ export const useNotifications = (records, isMuted, setSelectedDueRecord, setShow
 
     const due = [];
     
-    // Group records by HN
+    // Group records by Episode (AN or fallback to HN)
     const groups = {};
     records.forEach(r => {
-      if (!groups[r.hn]) {
-        groups[r.hn] = [];
+      const key = r.an || r.hn;
+      if (!groups[key]) {
+        groups[key] = [];
       }
-      groups[r.hn].push(r);
+      groups[key].push(r);
     });
 
-    Object.keys(groups).forEach(hn => {
-      const patientRecords = groups[hn];
+    Object.keys(groups).forEach(key => {
+      const patientRecords = groups[key];
       // Sort chronologically (oldest first, latest last)
       patientRecords.sort((a, b) => new Date(a.checkDate) - new Date(b.checkDate));
       
