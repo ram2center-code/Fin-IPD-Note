@@ -44,7 +44,7 @@ const PatientForm = ({
   );
 
   const isHNReadOnly = !!editingId || (formData.fullName !== '' && formData.age !== '');
-  const isDuplicateOpenAN = !editingId && formData.an && records?.some(r => r.an === formData.an && !r.isClosed);
+  const isDuplicateOpenAN = !isHNReadOnly && formData.an && records?.some(r => r.an === formData.an && !r.isClosed);
 
   return (
     <div className="max-w-[1000px] mx-auto animate-fade-in pb-12">
@@ -88,7 +88,7 @@ const PatientForm = ({
                   type="text" name="an" placeholder="เช่น 2000/69"
                   className={`w-full pl-12 pr-4 py-4 bg-slate-50 border-2 rounded-2xl focus:bg-white outline-none transition-all font-bold text-slate-700 ${isDuplicateOpenAN ? 'border-red-500 focus:border-red-600 bg-red-50/30' : 'border-slate-100 focus:border-indigo-600'}`}
                   value={formData.an} onChange={handleInputChange} required
-                  readOnly={!!editingId}
+                  readOnly={isHNReadOnly}
                 />
               </div>
               {isDuplicateOpenAN && (
