@@ -111,21 +111,20 @@ function App() {
       return;
     }
 
-    if (!window.confirm(`คุณต้องการเปิดเคส: ${key} กลับมาใหม่ใช่หรือไม่?`)) return;
-
-    const isAN = records.some(r => r.an === key);
-    const matchField = isAN ? 'an' : 'hn';
+    const targetHN = key.replace(/_open|_closed$/, '');
+    if (!window.confirm(`คุณต้องการเปิดเคส HN: ${targetHN} กลับมาใหม่ใช่หรือไม่?`)) return;
 
     try {
       const { error } = await supabase
         .from('ipd_records')
         .update({ is_closed: false })
-        .eq(matchField, key);
+        .eq('hn', targetHN)
+        .eq('is_closed', true);
 
       if (error) throw error;
 
-      setRecords(prev => prev.map(r => (isAN ? r.an === key : r.hn === key) ? { ...r, isClosed: false } : r));
-      toast.success(`เปิดเคส: ${key} กลับมาเรียบร้อยแล้ว`);
+      setRecords(prev => prev.map(r => (r.hn === targetHN && r.isClosed) ? { ...r, isClosed: false } : r));
+      toast.success(`เปิดเคส HN: ${targetHN} กลับมาเรียบร้อยแล้ว`);
     } catch (err) {
       toast.error('เปิดเคสไม่สำเร็จ: ' + err.message);
     }
@@ -143,7 +142,7 @@ function App() {
         user={session?.user} 
         userRole={userRole}
         dueCount={dueRecords.length}
-        pendingCasesCount={new Set(records.filter(r => !r.isClosed).map(r => r.an || r.hn)).size}
+        pendingCasesCount={new Set(records.filter(r => !r.isClosed).map(r => r.hn)).size}
         isMuted={isMuted}
         setIsMuted={setIsMuted}
         onOpenNotifications={() => setShowNotificationModal(true)}

@@ -44,10 +44,10 @@ export const useNotifications = (records, isMuted, setSelectedDueRecord, setShow
 
     const due = [];
     
-    // Group records by Episode (AN or fallback to HN)
+    // Group records by HN & Case Status (HN + open/closed)
     const groups = {};
     records.forEach(r => {
-      const key = r.an || r.hn;
+      const key = r.hn + (r.isClosed ? '_closed' : '_open');
       if (!groups[key]) {
         groups[key] = [];
       }

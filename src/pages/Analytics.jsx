@@ -117,11 +117,11 @@ const Analytics = ({ records: allRecords }) => {
     });
   }, [activeRecords]);
 
-  // Group records by Episode (AN or fallback to HN) and combine their notes chronologically
+  // Group records by HN & Case Status (HN + open/closed) and combine their notes chronologically
   const getGroupedRecordsForExport = React.useCallback((recordList) => {
     const groups = {};
     recordList.forEach(r => {
-      const key = r.an || r.hn;
+      const key = r.hn + (r.isClosed ? '_closed' : '_open');
       if (!groups[key]) {
         groups[key] = [];
       }
@@ -131,16 +131,18 @@ const Analytics = ({ records: allRecords }) => {
     const groupedList = [];
     Object.keys(groups).forEach(key => {
       const patientRecords = groups[key];
-      const targetAN = patientRecords[0].an;
       const targetHN = patientRecords[0].hn;
+      const targetClosed = patientRecords[0].isClosed;
       
-      // Concatenate all unique non-empty notes from all records of this episode
+      // Concatenate all unique non-empty notes from all records of this specific episode & case status
       const noteParts = [];
-      const allPatientRecords = (allRecords || []).filter(p => (targetAN ? p.an === targetAN : p.hn === targetHN));
+      const episodeRecords = (allRecords || []).filter(p => 
+        (p.hn === targetHN) && (p.isClosed === targetClosed)
+      );
       // Sort chronologically ascending to merge notes in order of time
-      allPatientRecords.sort((a, b) => new Date(a.checkDate) - new Date(b.checkDate));
+      episodeRecords.sort((a, b) => new Date(a.checkDate) - new Date(b.checkDate));
       
-      allPatientRecords.forEach(r => {
+      episodeRecords.forEach(r => {
         if (r.note && r.note.trim()) {
           const trimmed = r.note.trim();
           if (!noteParts.includes(trimmed)) {
@@ -151,7 +153,7 @@ const Analytics = ({ records: allRecords }) => {
       const mergedNotes = noteParts.join(' | ');
 
       // Find the latest record with a non-zero deposit to get the latest deposit date
-      const recordWithDeposit = [...allPatientRecords].reverse().find(r => (parseFloat(r.deposit) || 0) > 0);
+      const recordWithDeposit = [...episodeRecords].reverse().find(r => (parseFloat(r.deposit) || 0) > 0);
       const latestDepositDate = recordWithDeposit ? recordWithDeposit.checkDate : '';
 
       // Sort chronologically descending to get the latest record as primary representation
@@ -272,7 +274,7 @@ const Analytics = ({ records: allRecords }) => {
 
     // Define headers matching the print template exactly
     const headers = [
-      'ลำดับ', 'ROOM', 'HN', 'AN', 'ชื่อ-นามสกุล', 'สถานะเคส', 'ชำระเอง', 'ประกัน', 
+      'ลำดับ', 'ROOM', 'HN', 'ชื่อ-นามสกุล', 'สถานะเคส', 'ชำระเอง', 'ประกัน', 
       'วันที่ Admit', 'จำนวนวันนอน', 'ยอดปัจจุบัน', 'วันที่จ่าย Deposit ล่าสุด', 'ยอดDeposit', 'คงเหลือ', 'หมายเหตุ'
     ];
 
@@ -296,7 +298,6 @@ const Analytics = ({ records: allRecords }) => {
           index + 1,
           r.room || '',
           r.hn || '',
-          r.an || '',
           `"${(r.fullName || '').replace(/"/g, '""')}"`,
           r.isClosed ? 'ปิดเคสแล้ว' : 'ยังไม่ปิดเคส',
           isSelfPay ? '✓' : '',
